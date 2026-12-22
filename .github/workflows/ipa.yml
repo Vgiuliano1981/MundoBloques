@@ -1,20 +1,75 @@
 name: Crear IPA
-on: [push, workflow_dispatch]
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mundobloques-ipa-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   ipa:
-    runs-on: macos-latest
+    name: Compilar MundoBloques para iPhone
+    runs-on: macos-15
+    timeout-minutes: 45
+
     steps:
-      - uses: actions/checkout@v4
-      - run: brew install xcodegen && xcodegen
-      - run: >
-          xcodebuild -project MundoBloques.xcodeproj -scheme MundoBloques
-          -configuration Release -sdk iphoneos -destination 'generic/platform=iOS'
-          -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
-      - run: |
-          mkdir Payload
-          cp -R build/Build/Products/Release-iphoneos/MundoBloques.app Payload/
-          zip -qr MundoBloques.ipa Payload
-      - uses: actions/upload-artifact@v4
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Comprobar herramientas
+        run: |
+          set -euxo pipefail
+          sw_vers
+          xcodebuild -version
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generar proyecto Xcode
+        run: |
+          set -euxo pipefail
+          test -f project.yml
+          test -f App.swift
+          test -f index.html
+          xcodegen
+          test -d MundoBloques.xcodeproj
+          xcodebuild -list -project MundoBloques.xcodeproj
+
+      - name: Compilar aplicación
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project MundoBloques.xcodeproj \
+            -scheme MundoBloques \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Empaquetar IPA sin firmar
+        run: |
+          set -euxo pipefail
+          APP_PATH="build/Build/Products/Release-iphoneos/MundoBloques.app"
+          test -d "$APP_PATH"
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          /usr/bin/zip -qry MundoBloques.ipa Payload
+          test -s MundoBloques.ipa
+          ls -lh MundoBloques.ipa
+
+      - name: Guardar IPA como artefacto
+        uses: actions/upload-artifact@v4
         with:
-          name: MundoBloques
+          name: MundoBloques-IPA
           path: MundoBloques.ipa
+          if-no-files-found: error
+          retention-days: 14
