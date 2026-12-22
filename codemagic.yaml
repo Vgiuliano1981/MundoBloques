@@ -1,0 +1,54 @@
+workflows:
+  mundobloques-ipa:
+    name: MundoBloques - IPA sin firmar
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+
+    environment:
+      xcode: latest
+
+    scripts:
+      - name: Instalar XcodeGen
+        script: |
+          set -euo pipefail
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generar proyecto Xcode
+        script: |
+          set -euo pipefail
+          test -f project.yml
+          test -f App.swift
+          test -f index.html
+          xcodegen
+          xcodebuild -list -project MundoBloques.xcodeproj
+
+      - name: Compilar para iPhone
+        script: |
+          set -o pipefail
+          xcodebuild \
+            -project MundoBloques.xcodeproj \
+            -scheme MundoBloques \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Empaquetar IPA
+        script: |
+          set -euo pipefail
+          APP_PATH="build/Build/Products/Release-iphoneos/MundoBloques.app"
+          test -d "$APP_PATH"
+          rm -rf Payload MundoBloques.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          /usr/bin/zip -qry MundoBloques.ipa Payload
+          test -s MundoBloques.ipa
+          ls -lh MundoBloques.ipa
+
+    artifacts:
+      - MundoBloques.ipa
