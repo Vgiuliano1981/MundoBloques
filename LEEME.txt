@@ -1,0 +1,17 @@
+MundoBloques — proyecto listo para GitHub Actions
+
+1. Descomprime este ZIP.
+2. En GitHub, crea un repositorio nuevo.
+3. Sube TODO el contenido de esta carpeta, incluida la carpeta oculta .github.
+   La estructura debe quedar así:
+   - App.swift
+   - index.html
+   - project.yml
+   - license.txt
+   - CREDITOS.txt
+   - .github/workflows/ipa.yml
+4. Abre Actions y ejecuta "Crear IPA" (o haz un commit/push).
+5. Descarga el artefacto "MundoBloques" cuando termine correctamente.
+
+El workflow genera un IPA sin firma. Después debes firmarlo con Sideloadly
+usando tu Apple ID para instalarlo en el iPhone.
