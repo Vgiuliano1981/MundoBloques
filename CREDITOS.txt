@@ -1,0 +1,6 @@
+Texturas de Minetest Game (https://github.com/luanti-org/minetest_game),
+licencia CC BY-SA 3.0 (http://creativecommons.org/licenses/by-sa/3.0/).
+Autores: ver license.txt. Archivos renombrados:
+default_stone -> piedra, default_cobble -> adoquin,
+default_stone_brick -> ladrillo, default_dirt -> tierra.
+Las demas texturas son default_<nombre>.png del mismo proyecto; grass_side y snow_side van combinadas con dirt.
